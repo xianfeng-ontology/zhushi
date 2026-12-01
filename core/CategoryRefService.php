@@ -52,9 +52,10 @@ final class CategoryRefService
             $f = dirname(__DIR__, 1) . '/config/engines.php';
             $cfg = is_file($f) ? (require $f) : [];
             $b = (string) ($cfg['peers']['ceyuan'] ?? '');
-            $base = $b !== '' ? rtrim($b, '/') : 'http://127.0.0.1:8083';
+            /* 2026-12-01：未配置 = 未部署，留空降级；禁止回填 8083 旧端口 */
+            $base = $b !== '' ? rtrim($b, '/') : '';
         } catch (Throwable $e) {
-            $base = 'http://127.0.0.1:8083';   /* 配置不可读时退回默认（不阻塞业务） */
+            $base = '';
         }
         return $base;
     }
@@ -76,7 +77,9 @@ final class CategoryRefService
         foreach ($headers as $hk => $hv) { $harr[] = "$hk: $hv"; }
         $url = self::base() . $apiPath . ($query ? '?' . http_build_query($query) : '');
         $ch = curl_init($url);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_HTTPHEADER => $harr]);
+        /* 引擎间内网互信：8443 证书为共享根 CA 自签，SAN 未必覆盖各 peer IP，关闭校验（与 routes/engine.php 一致） */
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_HTTPHEADER => $harr,
+            CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0]);
         $resp = curl_exec($ch);
         $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         if ($resp === false || $http !== 200) {

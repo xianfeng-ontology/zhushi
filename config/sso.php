@@ -19,45 +19,53 @@ $env = function (string $k, string $d = ''): string {
     return $v === false || $v === '' ? $d : $v;
 };
 
+/**
+ * 🧭 2026-12-01 五引擎开发端口归一：统一 http:8080 / https:8443，靠 host 区分。
+ * base_url 唯一事实源 = D:/wnmp/config/platforms.ini（见 core/EnginePeers.php）。
+ * ⚠️ 空 base_url = 该引擎未部署（当前仅灵萃），调用方须降级，禁止硬填地址。
+ */
+require_once dirname(__DIR__) . '/core/EnginePeers.php';
+$_peerBases = EnginePeers::peers();
+
 return [
     'enabled' => true,
     'secret'  => $env('XF_SSO_SECRET', 'xianfeng-sso-2026-0813'),
     'ttl'     => 60, // ticket 有效期（秒）
 
-    // 引擎注册表
+    // 引擎注册表（base_url 走 SSOT；本地库路径不变）
     'engines' => [
         'xianfeng' => [
-            'name'    => '鲜锋（历史对等体）',
-            'base_url' => 'http://127.0.0.1:8080',
+            'name'    => '鲜锋',
+            'base_url' => $env('XF_SSO_XIANFENG_URL', $_peerBases['xianfeng']),
             'db_type' => 'sqlite',
             'db_path' => __DIR__ . '/../data/xianfeng.db',
             'secret'  => 'xianfeng-sso-2026-0813',
         ],
         'zhiwei' => [
             'name'    => '智味引擎',
-            'base_url' => 'http://127.0.0.1:8082',
+            'base_url' => $env('XF_SSO_ZHIWEI_URL', $_peerBases['zhiwei']),
             'db_type' => 'sqlite',
             'db_path' => 'D:/wnmp/WWW/zhiwei/data/zhiwei.db',
             'secret'  => 'xianfeng-sso-2026-0813',
         ],
         'ceyuan' => [
             'name'    => '策元引擎',
-            'base_url' => 'http://127.0.0.1:8083',
+            'base_url' => $env('XF_SSO_CEYUAN_URL', $_peerBases['ceyuan']),
             'db_type' => 'sqlite',
             'db_path' => 'D:/wnmp/WWW/ceyuan/data/ceyuan.db',
             'secret'  => 'xianfeng-sso-2026-0813',
         ],
         'zhushi' => [
             'name'    => '铸实引擎',
-            'base_url' => 'http://127.0.0.1:8084',
+            'base_url' => $env('XF_SSO_ZHUSHI_URL', $_peerBases['zhushi']),
             'db_type' => 'sqlite',
-            'db_path' => 'D:/wnmp/WWW/zhushi/data/zhushi.db',
+            'db_path' => __DIR__ . '/../data/zhushi.db',
             'secret'  => 'xianfeng-sso-2026-0813',
             'reserved' => true,
         ],
         'lingcui' => [
             'name'    => '灵萃',
-            'base_url' => 'http://127.0.0.1:8085',
+            'base_url' => $env('XF_SSO_LINGCUI_URL', $_peerBases['lingcui']),
             'db_type' => 'pgsql',
             'db_host' => '127.0.0.1',
             'db_port' => 5432,

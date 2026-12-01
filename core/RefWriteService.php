@@ -19,8 +19,9 @@ final class RefWriteService
             $f = dirname(__DIR__) . '/config/engines.php';
             $cfg = is_file($f) ? (require $f) : [];
             $b = (string) ($cfg['peers']['ceyuan'] ?? '');
-            $base = $b !== '' ? rtrim($b, '/') : 'http://127.0.0.1:8083';
-        } catch (Throwable $e) { $base = 'http://127.0.0.1:8083'; }
+            /* 2026-12-01：未配置 = 未部署，留空降级；禁止回填 8083 旧端口 */
+            $base = $b !== '' ? rtrim($b, '/') : '';
+        } catch (Throwable $e) { $base = ''; }
         return $base;
     }
 
@@ -39,6 +40,7 @@ final class RefWriteService
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => $harr, CURLOPT_POSTFIELDS => $body,
+            CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
         ]);
         $raw = curl_exec($ch);
         $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);

@@ -72,6 +72,7 @@ final class ExternalRef
                 CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12,
                 CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json'], $hh),
                 CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
             ]);
             $b = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);

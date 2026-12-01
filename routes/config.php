@@ -44,11 +44,11 @@ if ($path === '/api/config' && $method === 'GET') {
 
     // ④ SSO + 引擎互访
     $items = [];
-    $ssoFile = 'D:/wnmp/WWW/zhushi/config/sso.php';
+    $ssoFile = __DIR__ . '/../config/sso.php';
     $sso = is_file($ssoFile) ? (require $ssoFile) : [];
     $items[] = ['name' => 'SSO 单点登录', 'value' => !empty($sso['enabled']) ? '已启用' : '停用', 'file' => $ssoFile, 'note' => 'portal 与三平台统一登录'];
     $items[] = ['name' => 'SSO 密钥', 'value' => $mask($sso['secret'] ?? ''), 'file' => $ssoFile, 'note' => '与引擎互访密钥同源'];
-    $engFile = 'D:/wnmp/WWW/zhushi/config/engines.php';
+    $engFile = __DIR__ . '/../config/engines.php';
     $eng = is_file($engFile) ? (require $engFile) : [];
     $items[] = ['name' => '引擎互访密钥', 'value' => $mask($eng['secret'] ?? ($eng['engines']['secret'] ?? '')), 'file' => $engFile, 'note' => 'env XF_ENGINE_SECRET 覆盖；三平台必须一致'];
     $cfg['groups'][] = ['title' => '🔐 安全与 SSO', 'items' => $items, 'tip' => '密钥三平台一致；改后需重启 php-cgi（restart.bat）'];

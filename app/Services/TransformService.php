@@ -112,7 +112,13 @@ class TransformService
             ];
         }
         $body = json_encode(['items' => $clean], JSON_UNESCAPED_UNICODE);
-        $ch = curl_init('http://127.0.0.1:8082/api/v1/plm/materials/batch-import');
+        /* 2026-12-01：智味地址走 SSOT（统一 8080/8443，靠 host 区分）；未部署则明确失败，不回填旧端口 */
+        require_once dirname(__DIR__, 2) . '/core/EnginePeers.php';
+        $zwBase = EnginePeers::base('zhiwei');
+        if ($zwBase === '') {
+            return ['ok' => false, 'error' => '智味引擎未在本网段部署（config/platforms.ini → zhiwei.host 为空）'];
+        }
+        $ch = curl_init($zwBase . '/api/v1/plm/materials/batch-import');
         $sigLines = [];
         foreach (EngineAuth::signHeaders('POST', '/api/v1/plm/materials/batch-import', $body) as $hk => $hv) {
             $sigLines[] = $hk . ': ' . $hv;
@@ -123,6 +129,7 @@ class TransformService
             CURLOPT_POSTFIELDS     => $body,
             CURLOPT_HTTPHEADER     => array_merge(['Content-Type: application/json', 'Accept: application/json'], $sigLines),
             CURLOPT_TIMEOUT        => 40,
+            CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
         ]);
         $res = curl_exec($ch);
         $j = json_decode((string) $res, true);

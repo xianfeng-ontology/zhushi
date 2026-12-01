@@ -25,12 +25,17 @@ if (str_starts_with($path, '/api/dept/')) {
     /* ⚠️ 不转发 Cookie：两引擎共享 PHPSESSID 存储，转发会让策元请求等本请求的 session 文件锁（P0-2 同款）；
        只走 EngineAuth 机器身份（策元 /api/onto 已开双通道）。 */
     foreach (EngineAuth::signHeaders($m, $target, $body) as $hk => $hv) { $headers[] = "$hk: $hv"; }
-    $url = 'http://127.0.0.1:8083' . $target . ($path === '/api/dept/tasks' ? '?limit=30' : '');
+    /* 2026-12-01：策元地址走 SSOT（10.2.16.55:8080/8443，跟随入口协议）；未部署则空串降级 */
+    require_once __DIR__ . '/../core/EnginePeers.php';
+    $_cyBase = EnginePeers::base('ceyuan');
+    if ($_cyBase === '') { json_out(['ok' => false, 'error' => '策元引擎未在本网段部署（platforms.ini peers.ceyuan 为空）']); }
+    $url = $_cyBase . $target . ($path === '/api/dept/tasks' ? '?limit=30' : '');
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_TIMEOUT => 60,
+        CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0,
     ]);
     if ($m === 'POST') { curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, $body); }
     $raw = curl_exec($ch);

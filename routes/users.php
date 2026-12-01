@@ -396,16 +396,23 @@ if ($path === '/api/apps') {
         // 多角色匹配：任一角色命中 或 roles=*（所有人）
         if ((string) ($a['roles'] ?? '') === '*' || array_intersect($myRoles, $aRoles)) {
             // 引擎 URL 动态化：按访问协议+Host 推导（http→8080系 / https→844x系）
+            /* 2026-12-01 端口归一：老库 APP url 残留 127.0.0.1:8082/8083 等旧地址，
+             * 统一按 SSOT 重写为各引擎 host + 8080/8443（跟随入口协议）；未部署则保留原址降级。 */
             $url = (string) ($a['url'] ?? '');
-            if ($isHttps) {
-                $url = str_replace(
-                    ['http://127.0.0.1:8082', 'http://127.0.0.1:8083'],
-                    ['https://' . $entryHost . ':8442', 'https://' . $entryHost . ':8441'],
-                    $url
-                );
-            } else {
-                $url = str_replace('127.0.0.1', $entryHost, $url);
-            }
+            require_once __DIR__ . '/../core/EnginePeers.php';
+            $isHttps = EnginePeers::isHttps();
+            $url = preg_replace_callback(
+                '#^(?:https?)://(?:127\.0\.0\.1|localhost):(8080|8082|8083|8084|8085)(/.*)?$#i',
+                static function ($m) use ($isHttps) {
+                    $key = match ((int) $m[1]) {
+                        8082 => 'zhiwei', 8083 => 'ceyuan', 8084 => 'zhushi', 8085 => 'lingcui',
+                        default => 'xianfeng',
+                    };
+                    $base = EnginePeers::base($key, $isHttps);
+                    return $base !== '' ? $base . ($m[2] ?? '') : $m[0];
+                },
+                $url
+            ) ?? $url;
             /* 角标计数（按 APP code）：待办/流程中心 = 我的流程待办（2026-08-27 编码治理 v2：2+2 码） */
             $todoCount = 0;
             if (($a['code'] ?? '') === 'BD01' || ($a['code'] ?? '') === 'BL01') {

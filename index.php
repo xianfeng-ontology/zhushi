@@ -34,44 +34,36 @@ require_once __DIR__ . '/app/Services/SuperviseService.php';
 require_once __DIR__ . '/app/Services/ExternalInboxService.php';
 require_once __DIR__ . '/app/Services/QueryStudioService.php';
 
-/* 动态引擎地址：按访问协议+Host 推导（http 8080/8082/8083，https 8443/8442/8441）
- * HTTPS 访问（如 https://10.2.64.58:8443）→ 引擎也用 https（摄像头等安全 API 可用） */
-$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 8443
-    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
-$entryHost = (string) parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? '127.0.0.1'), PHP_URL_HOST);
-$entryHost = $entryHost !== '' ? $entryHost : '127.0.0.1';
-/* ===== 三平台环境配置（服务器配置文件 platforms.ini，默认 http；勿在前端改） ===== */
-$PLATFORMS = [];
-$platformsIni = 'D:/wnmp/config/platforms.ini';
-if (is_file($platformsIni) && ($pcfg = parse_ini_file($platformsIni, true))) {
-    $proto = strtolower((string) ($pcfg['global']['protocol'] ?? 'http')) === 'https' ? 'https' : 'http';
-    foreach (['xianfeng', 'zhiwei', 'ceyuan', 'zhushi', 'lingcui'] as $pk) {
-        if (isset($pcfg[$pk])) {
-            $ph = (string) ($pcfg[$pk]['host'] ?? '127.0.0.1');
-            $hp = (int) ($pcfg[$pk]['http_port'] ?? 0);
-            $sp = (int) ($pcfg[$pk]['https_port'] ?? 0);
-            if ($hp > 0 || $sp > 0) {
-                $PLATFORMS[$pk] = ['host' => $ph, 'http_port' => $hp, 'https_port' => $sp,
-                    'port' => $proto === 'https' ? $sp : $hp, 'proto' => $proto,
-                    'base' => $proto . '://' . $ph . ':' . ($proto === 'https' ? $sp : $hp)];
-            }
-        }
-    }
+/* ===== 引擎互访地址（2026-12-01 端口归一）====================================
+ * 五引擎统一 http:8080 / https:8443，靠 host 区分（10.2.16.0/24）。
+ * SSOT = D:/wnmp/config/platforms.ini，经 core/EnginePeers.php 解析。
+ * 协议跟随入口：入口 https(443/8443) → 8443；入口 http → 8080（防混合内容）。
+ * ⚠️ host 留空 = 引擎未部署，base 为空串；前端/服务端须降级，禁止硬填旧端口。
+ * ========================================================================== */
+require_once __DIR__ . '/core/EnginePeers.php';
+$isHttps      = EnginePeers::isHttps();
+$entryHost    = (string) parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? '127.0.0.1'), PHP_URL_HOST);
+$entryHost    = $entryHost !== '' ? $entryHost : '127.0.0.1';
+$_peerCfg     = EnginePeers::cfg();
+$_peerBases   = EnginePeers::peers($isHttps);
+$PLATFORMS    = [];
+foreach (EnginePeers::KEYS as $pk) {
+    $c = $_peerCfg[$pk];
+    $PLATFORMS[$pk] = [
+        'host' => $c['host'], 'http_port' => $c['http_port'], 'https_port' => $c['https_port'],
+        'port' => EnginePeers::port($isHttps), 'proto' => $isHttps ? 'https' : 'http',
+        'base' => $_peerBases[$pk],
+    ];
 }
-foreach (['xianfeng', 'zhiwei', 'ceyuan'] as $pk) {
-    if (empty($PLATFORMS[$pk])) {
-        $def = ['xianfeng' => 8080, 'zhiwei' => 8082, 'ceyuan' => 8083][$pk];
-        $PLATFORMS[$pk] = ['host' => '127.0.0.1', 'http_port' => $def, 'https_port' => $def + 440, 'port' => $def, 'proto' => 'http', 'base' => 'http://127.0.0.1:' . $def];
-    }
-}
-/* 浏览器地址：协议跟随入口（防混合内容），端口按入口协议从配置选 */
+/* 浏览器地址：host 取各引擎配置（不再复用入口 host），协议跟随入口 */
 $ENGINES = [
-    'zhiwei' => ($isHttps ? 'https' : 'http') . '://' . $entryHost . ':' . ($isHttps ? $PLATFORMS['zhiwei']['https_port'] : $PLATFORMS['zhiwei']['http_port']),
-    'ceyuan' => ($isHttps ? 'https' : 'http') . '://' . $entryHost . ':' . ($isHttps ? $PLATFORMS['ceyuan']['https_port'] : $PLATFORMS['ceyuan']['http_port']),
+    'zhiwei' => $_peerBases['zhiwei'],
+    'ceyuan' => $_peerBases['ceyuan'],
+    /* portal.js 历史键名 plm = 智味（此前 undefined 导致静默回落硬编码 8082） */
+    'plm'    => $_peerBases['zhiwei'],
 ];
-/* 服务端内部调用引擎地址（平台配置 base + 签名鉴权，默认 http 回环） */
-$ENGINE_INTERNAL = ['zhiwei' => $PLATFORMS['zhiwei']['base'], 'ceyuan' => $PLATFORMS['ceyuan']['base']];
+/* 服务端内部调用（签名鉴权）：同样走 SSOT + 入口协议，未部署则空串 */
+$ENGINE_INTERNAL = ['zhiwei' => $_peerBases['zhiwei'], 'ceyuan' => $_peerBases['ceyuan']];
 
 $DB = null;
 function db(): PDO

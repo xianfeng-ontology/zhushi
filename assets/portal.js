@@ -4,6 +4,14 @@
 
   var state = { apps: [], tabs: [], activeTab: null, domains: [], domain: null };
 
+  /* 引擎互访基址（2026-12-01 端口归一）：优先后端下发的 SSOT 地址；
+     未部署/未下发时按入口协议回落同机 8080/8443，绝不再用 8082/8083 旧端口。 */
+  function engineBase(key) {
+    var e = (window.PORTAL_ENGINES || {})[key];
+    if (e) return e;
+    return location.protocol + '//' + location.hostname + ':' + (location.protocol === 'https:' ? '8443' : '8080');
+  }
+
   /* ===== 工具 ===== */
   function el(id) { return document.getElementById(id); }
   function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -311,7 +319,7 @@
       panel.querySelectorAll('.gsp-data').forEach(function (d) {
         d.addEventListener('click', function () {
           var url = d.getAttribute('data-url');
-          if (url) { openTab({ code: 'GS', name: '搜索结果', icon: '🔍', url: '' + (window.PORTAL_ENGINES ? window.PORTAL_ENGINES.plm : 'http://127.0.0.1:8082') + url }); }
+          if (url) { openTab({ code: 'GS', name: '搜索结果', icon: '🔍', url: '' + engineBase('plm') + url }); }
           panel.classList.add('hidden'); el('gsearch-input').value = '';
         });
       });
@@ -763,7 +771,7 @@
       list.querySelectorAll('.bi-go').forEach(function (b) {
         b.addEventListener('click', function () {
           var eng = b.getAttribute('data-engine');
-          openTab({ code: 'BELLGO', name: '去办理', icon: '📍', url: '' + (window.PORTAL_ENGINES ? window.PORTAL_ENGINES[eng] : (eng === 'ceyuan' ? 'http://127.0.0.1:8083' : 'http://127.0.0.1:8082')) + b.getAttribute('data-url') });
+          openTab({ code: 'BELLGO', name: '去办理', icon: '📍', url: '' + engineBase(eng) + b.getAttribute('data-url') });
         });
       });
       list.querySelectorAll('.bi-act').forEach(function (b) {
@@ -869,7 +877,7 @@
         card.appendChild(extra);
         extra.querySelectorAll('.bc-btn').forEach(function (b) {
           b.addEventListener('click', function () {
-            openTab({ code: 'BRIEF', name: '习惯直达', icon: '✨', url: '' + (window.PORTAL_ENGINES ? window.PORTAL_ENGINES.plm : 'http://127.0.0.1:8082') + b.getAttribute('data-url') });
+            openTab({ code: 'BRIEF', name: '习惯直达', icon: '✨', url: '' + engineBase('plm') + b.getAttribute('data-url') });
           });
         });
       }
@@ -1065,7 +1073,7 @@
       box.innerHTML = html;
       box.querySelectorAll('.hb-btn').forEach(function (b) {
         b.addEventListener('click', function () {
-          openTab({ code: 'HBT', name: '习惯直达', icon: '🔮', url: '' + (window.PORTAL_ENGINES ? window.PORTAL_ENGINES.plm : 'http://127.0.0.1:8082') + b.getAttribute('data-url') });
+          openTab({ code: 'HBT', name: '习惯直达', icon: '🔮', url: '' + engineBase('plm') + b.getAttribute('data-url') });
         });
       });
     }).catch(function () { box.innerHTML = ''; });
@@ -1310,7 +1318,7 @@
           // 直达办理
           var go = act.querySelector('.act-go');
           if (go) go.addEventListener('click', function () {
-            openTab({ code: 'ACT', name: '直达办理', icon: '📍', url: '' + (window.PORTAL_ENGINES ? window.PORTAL_ENGINES.plm : 'http://127.0.0.1:8082') + go.getAttribute('data-url') });
+            openTab({ code: 'ACT', name: '直达办理', icon: '📍', url: '' + engineBase('plm') + go.getAttribute('data-url') });
           });
           aBlock.appendChild(act);
         });
@@ -1339,7 +1347,7 @@
         var act = it.getAttribute('data-act');
         menu.classList.add('hidden');
         if (act === 'pwd') { el('pwd-modal').classList.remove('hidden'); }
-        if (act === 'admin') { openTab({ code: 'ADM', name: '系统设置', icon: '🛠', url: '' + (window.PORTAL_ENGINES?window.PORTAL_ENGINES.plm:'http://127.0.0.1:8082') + '/admin' }); }
+        if (act === 'admin') { openTab({ code: 'ADM', name: '系统设置', icon: '🛠', url: '' + engineBase('plm') + '/admin' }); }
       });
     });
     // 改密
