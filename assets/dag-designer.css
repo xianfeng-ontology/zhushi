@@ -1,0 +1,163 @@
+/* 铸实 · 数据开发可视化画布（GF01） */
+.dag-wrap{display:grid;grid-template-columns:158px 1fr;gap:10px;min-height:520px}
+.dag-panel{border:1px solid #e3e8ef;border-radius:8px;background:#fff;overflow:auto}
+.dag-panel h3{font-size:13px;margin:0;padding:9px 10px;background:#f8fafc;border-bottom:1px solid #e3e8ef;color:#374151}
+.dag-palette{padding:8px;display:flex;flex-direction:column;gap:6px}
+.dag-palette button{display:flex;align-items:center;gap:7px;text-align:left;border:1px solid #d7dde6;background:#fff;border-radius:6px;padding:7px 8px;cursor:pointer;font-size:12px;color:#1f2733}
+.dag-palette button:hover{border-color:#2563eb;background:#eff6ff}
+.dag-palette .ic{font-size:15px;width:18px;text-align:center}
+.dag-palette-group{display:flex;flex-direction:column;gap:5px;margin-bottom:5px}
+.dag-palette-title{font-size:10px;color:#94a3b8;font-weight:700;padding:4px 2px 0;letter-spacing:.5px}
+.dag-canvas-panel{position:relative;display:flex;flex-direction:column}
+.dag-toolbar{display:flex;gap:6px;align-items:center;padding:7px 9px;border-bottom:1px solid #e3e8ef;background:#f8fafc;flex-wrap:wrap}
+.dag-toolbar .btn{padding:4px 9px;font-size:11px}
+.dag-canvas{position:relative;flex:1;min-height:470px;overflow:auto;background-color:#fbfcfe;background-image:radial-gradient(#d6deea 1px,transparent 1px);background-size:18px 18px}
+#dagEdges{position:absolute;left:0;top:0;width:4000px;height:2200px;pointer-events:none;overflow:visible}
+/* 连线：透明 16px 命中区解决 2px 细线难以点选的问题 */
+#dagEdges .edge-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+#dagEdges .edge-line{fill:none;stroke-width:2;pointer-events:none;transition:stroke-width .12s}
+/* 三态线型：蓝实线=无条件 / 绿实线=成功 / 红虚线=失败；禁用线灰淡点划 */
+#dagEdges g.cond-always .edge-line{stroke:#2563eb}
+#dagEdges g.cond-success .edge-line{stroke:#16a34a}
+#dagEdges g.cond-failure .edge-line{stroke:#dc2626;stroke-dasharray:8 5}
+#dagEdges g.off .edge-line{stroke:#94a3b8;opacity:.42;stroke-dasharray:2 4}
+#dagEdges g:hover .edge-line{stroke-width:3}
+#dagEdges g.sel .edge-line{stroke-width:3.5;filter:drop-shadow(0 0 2px rgba(37,99,235,.5))}
+#dagEdges .edge-label{fill:#475569;font-size:10px;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+#dagEdges .edge-label.cond-always{fill:#2563eb}
+#dagEdges .edge-label.cond-success{fill:#16a34a}
+#dagEdges .edge-label.cond-failure{fill:#dc2626}
+#dagEdges .edge-ghost{fill:none;stroke:#16a34a;stroke-width:2.5;stroke-dasharray:7 5;pointer-events:none}
+#dagEdges .edge-ghost.bad{stroke:#dc2626}
+#dagNodes{position:absolute;left:0;top:0;width:4000px;height:2200px}
+.dag-node{position:absolute;width:154px;min-height:58px;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #2563eb;border-radius:7px;box-shadow:0 2px 6px rgba(15,23,42,.08);cursor:grab;user-select:none;padding:8px 9px;box-sizing:border-box}
+.dag-node:hover{border-color:#2563eb}
+.dag-node.sel{outline:2px solid #2563eb;outline-offset:1px}
+.dag-node.link-source{outline:2px dashed #16a34a;outline-offset:1px}
+.dag-node.off{opacity:.5;filter:grayscale(.4)}
+.dag-node .nt{font-size:12px;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dag-node .nm{font-size:10px;color:#64748b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dag-node .dt-open{position:absolute;top:-8px;right:8px;background:#2563eb;color:#fff;font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;cursor:pointer;z-index:5;box-shadow:0 1px 3px rgba(37,99,235,.35)}
+.dag-node .dt-open:hover{background:#1d4ed8}
+.dag-node .port{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #94a3b8;transform:translateY(-50%);cursor:crosshair;z-index:6}
+/* 伪元素扩大命中区到 23px，不改变视觉圆点大小 */
+.dag-node .port::before{content:'';position:absolute;left:-6px;top:-6px;width:23px;height:23px;border-radius:50%}
+.dag-node .port:hover{border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+.dag-node .port.in{left:-7px}.dag-node .port.out{right:-7px}
+.dag-node.link-target-ok{outline:2px solid #16a34a;outline-offset:2px}
+.dag-node.link-target-bad{outline:2px solid #dc2626;outline-offset:2px}
+.dag-props{padding:9px 10px;font-size:12px}
+.dag-props label{display:block;margin-bottom:8px}
+.dag-props label b{font-size:11px;color:#4b5563}
+.dag-props input,.dag-props select,.dag-props textarea{width:100%;box-sizing:border-box;font-size:12px;padding:5px 7px}
+.dag-props textarea{min-height:92px;font-family:Consolas,monospace;font-size:11px}
+.dag-props .edge-item{border:1px solid #e3e8ef;border-radius:6px;padding:6px;margin-bottom:6px;background:#fafcff}
+.dag-props .edge-item .row{display:flex;gap:5px;align-items:center;margin:4px 0}
+.dag-props .edge-item input[type=text]{flex:1}
+.dag-props .muted{color:#94a3b8;font-size:11px}
+.dag-status{padding:6px 10px;font-size:11px;color:#6b7280;border-top:1px solid #e3e8ef;background:#fff}
+.dag-hint{font-size:11px;color:#64748b;line-height:1.6}
+/* F1-3：FDL 式底部多页签配置面板 */
+.dag-inspector{border-top:1px solid #e3e8ef;background:#fff;max-height:360px;overflow:auto;display:flex;flex-direction:column}
+.dag-inspector-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f1f5f9;border-bottom:1px solid #e3e8ef;font-size:12px;font-weight:600;color:#475569}
+.dag-tabs{display:flex;gap:4px;padding:6px 9px;border-bottom:1px solid #e3e8ef;background:#f8fafc;flex-wrap:wrap}
+.dag-tab{padding:4px 10px;font-size:11px;border-radius:5px;cursor:pointer;color:#475569;border:1px solid transparent;user-select:none}
+.dag-tab:hover{background:#e2e8f0}
+.dag-tab.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.dag-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px 12px}
+.dag-fields label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#4b5563;min-width:0}
+.dag-fields label.wide{grid-column:1/-1}
+.dag-fields input,.dag-fields select,.dag-fields textarea{width:100%;box-sizing:border-box;font-size:12px;padding:5px 7px;border:1px solid #d7dde6;border-radius:5px;background:#fff;color:#1f2733}
+.dag-fields textarea{min-height:64px;resize:vertical;font-family:Consolas,monospace;font-size:11px}
+.dag-fields .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dag-fields .row .btn{flex:0 0 auto}
+.dag-out-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px}
+.dag-out-table th,.dag-out-table td{border:1px solid #e3e8ef;padding:4px 6px;text-align:left}
+.dag-out-table th{background:#f8fafc;color:#64748b;font-weight:600}
+.dag-out-table input{width:100%;min-width:70px;border:1px solid #d7dde6;border-radius:4px;padding:3px 5px;font-size:11px}
+.dag-out-table select{width:100%;border:1px solid #d7dde6;border-radius:4px;padding:3px 5px;font-size:11px}
+.dag-inspector .dag-props{padding:2px 12px 10px}
+
+/* 2026-11-24：循环容器 / 嵌套子流程 / 组件拖拽 */
+.dag-palette button[draggable="true"]{cursor:grab}
+.dag-palette button[draggable="true"]:active{cursor:grabbing}
+.dag-node.dag-container{background:rgba(217,119,6,.045);border:1px dashed #f59e0b;border-left:4px solid #d97706;border-radius:9px;box-shadow:none;cursor:default;z-index:1;overflow:hidden;padding:0}
+.dag-node.dag-container.sel{outline:2px solid #d97706;outline-offset:1px}
+.dag-node.dag-container.drop-target{outline:3px dashed #16a34a;outline-offset:2px;background:rgba(22,163,74,.09)}
+.dag-container-head{height:30px;display:flex;align-items:center;gap:8px;padding:0 9px;background:rgba(217,119,6,.15);border-bottom:1px dashed #f59e0b;cursor:grab;box-sizing:border-box}
+.dag-container-head:active{cursor:grabbing}
+.dag-container-head .nt{color:#92400e;flex:1;font-size:12px}
+.dag-container .dag-depth{font-size:10px;color:#b45309;white-space:nowrap}
+.dag-container-hint{font-size:10px;color:#b45309;padding:5px 10px;line-height:1.5}
+.dag-container .port{top:15px}
+.dag-resize{position:absolute;right:0;bottom:0;width:15px;height:15px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 52%,#d97706 52%);border-radius:0 0 8px 0}
+.dag-node:not(.dag-container){z-index:3}
+.dag-node .nest-badge{position:absolute;top:-8px;right:8px;background:#d97706;color:#fff;font-size:9px;line-height:14px;padding:0 4px;border-radius:4px;z-index:4;pointer-events:none}
+
+/* 2026-11-24：表单式连线管理 */
+.dag-linkmgr{padding:8px 10px 12px;font-size:11px;color:#334155}
+.dag-linkmgr .lm-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.dag-linkmgr .lm-head b{font-size:12px;color:#1e293b}
+.dag-linkmgr .hint{color:#64748b;font-size:10px}
+.dag-linkmgr .lm-add{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 8px;margin-bottom:9px}
+.dag-linkmgr .lm-add select,.dag-linkmgr .lm-add input,.dag-linkmgr .lm-table select,.dag-linkmgr .lm-table input{border:1px solid #d7dde6;border-radius:4px;background:#fff;color:#1f2733;font-size:11px;padding:4px 5px}
+.dag-linkmgr .lm-add select{max-width:170px}
+.dag-linkmgr .lm-add input{width:120px}
+.dag-linkmgr .lm-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.dag-linkmgr .lm-table th,.dag-linkmgr .lm-table td{border:1px solid #e3e8ef;padding:4px 5px;text-align:left;overflow:hidden}
+.dag-linkmgr .lm-table th{background:#f1f5f9;color:#475569;font-weight:600;font-size:10px}
+.dag-linkmgr .lm-table th:nth-child(1),.dag-linkmgr .lm-table th:nth-child(2){width:23%}
+.dag-linkmgr .lm-table th:nth-child(3){width:19%}
+.dag-linkmgr .lm-table th:nth-child(4){width:15%}
+.dag-linkmgr .lm-table th:nth-child(5){width:9%}
+.dag-linkmgr .lm-table th:nth-child(6){width:11%}
+.dag-linkmgr .lm-table select{width:100%}
+.dag-linkmgr .lm-table input{width:100%;min-width:0}
+.dag-linkmgr .lm-cb{display:flex;gap:3px;align-items:center;white-space:nowrap;font-size:10px}
+.dag-linkmgr .lm-empty{border:1px dashed #cbd5e1;border-radius:6px;padding:10px;color:#64748b;background:#fafcff}
+
+/* 连线三态选择器 */
+.dag-cond-picker{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.dag-cond-picker .cond-btn{border-color:#cbd5e1;color:#475569}
+.dag-cond-picker .cond-always.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.dag-cond-picker .cond-success.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.dag-cond-picker .cond-failure.on{background:#dc2626;border-color:#dc2626;color:#fff}
+
+/* SQL 脚本节点的数据源选择 */
+.dag-fields .sql-conn-select{flex:1;min-width:220px}
+
+/* 2026-11-24：数据转换独立画布（FDL 式算子子流程） */
+.fdl-sub{display:none;position:fixed;inset:34px 24px 24px 24px;z-index:9000;flex-direction:column;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;box-shadow:0 12px 40px rgba(15,23,42,.22)}
+.fdl-sub-head{height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #e3e8ef;background:#f8fafc;font-size:13px;color:#1f2937}
+.fdl-sub-actions{display:flex;gap:6px}
+.fdl-sub-main{flex:1;display:grid;grid-template-columns:186px minmax(0,1fr);min-height:0}
+.fdl-sub-palette{overflow:auto;border-right:1px solid #e3e8ef;background:#fbfcfe;padding:8px}
+.fdl-sub-group{margin-bottom:10px}
+.fdl-sub-group-title{font-size:11px;color:#64748b;font-weight:600;padding:4px 2px}
+.fdl-sub-group button{display:block;width:100%;text-align:left;margin:2px 0;padding:5px 8px;border:1px solid #e3e8ef;border-radius:4px;background:#fff;color:#334155;font-size:11px;cursor:grab}
+.fdl-sub-group button:hover{border-color:#2563eb;color:#1d4ed8;background:#f1f5ff}
+.fdl-sub-center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fdl-sub-canvas{position:relative;flex:1;min-height:190px;overflow:auto;background:#f8fafc;background-image:radial-gradient(#dbe3ee .8px,transparent .8px);background-size:18px 18px}
+.fdl-sub-edges{position:absolute;left:0;top:0;width:2400px;height:1400px;pointer-events:none;overflow:visible}
+.fdl-sub-edges .edge-hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke;cursor:pointer}
+.fdl-sub-edges .edge-line{stroke:#2563eb;stroke-width:1.6;fill:none}
+.fdl-sub-edges .edge-ghost{stroke:#2563eb;stroke-width:1.4;stroke-dasharray:5 4;fill:none}
+.fdl-sub-nodes{position:absolute;left:0;top:0;width:2400px;height:1400px}
+.fdl-sub-node{position:absolute;width:138px;height:56px;border:1px solid #cbd5e1;border-left:3px solid #2563eb;border-radius:6px;background:#fff;padding:6px 9px;cursor:move;user-select:none;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.fdl-sub-node.k-input{border-left-color:#2563eb;background:#f4f8ff}
+.fdl-sub-node.k-out{border-left-color:#d97706;background:#fffaf0}
+.fdl-sub-node.k-op{border-left-color:#0d9488}
+.fdl-sub-node.k-branch{border-left-color:#db2777;background:#fff5f9}
+.fdl-sub-node.k-comment{border-left-color:#94a3b8}
+.fdl-sub-node.sel{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+.fdl-sub-node.link .port{background:#16a34a}
+.fdl-sub-node .nt{font-size:11px;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdl-sub-node .nm{font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.fdl-sub-node .port{position:absolute;top:22px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;background:#64748b;box-shadow:0 0 0 1px #94a3b8;cursor:crosshair;z-index:2}
+.fdl-sub-node .port::before{content:"";position:absolute;left:-6px;top:-6px;width:23px;height:23px;border-radius:50%}
+.fdl-sub-node .port.in{left:-6px}
+.fdl-sub-node .port.out{right:-6px}
+.fdl-sub-drawer{flex:0 0 260px;min-height:150px;overflow:auto;border-top:1px solid #cbd5e1;background:#fff}
+.fdl-sub-drawer-head{display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px solid #eef2f7;background:#f8fafc;font-size:11px;color:#475569}
+.fdl-sub-drawer .dag-tabs{margin:0 0 6px}
+.fdl-sub-drawer textarea{min-height:80px}
