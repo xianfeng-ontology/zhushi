@@ -56,9 +56,17 @@ class Database
                  - pgsql（默认）：连 127.0.0.1:5432 / zhushi，凭据从 secrets.ini 读（不落代码）
                  - sqlite：回滚开关，连回原 data/<引擎名>.db
                方言兼容由 core/PdoCompat.php 承担（migrate 里 SQLite DDL 自动转 PG）。 */
-            $driver = 'pgsql';
+            /* 2026-12-01 环境隔离：全局 secrets.ini 为基线，站点本地 config/runtime.ini 可覆盖。
+               生产目录无 runtime.ini → 继续走 pgsql；开发目录有 runtime.ini → 切 sqlite。 */
             $secretFile = dirname(__DIR__, 2) . '/../conf/secrets.ini';   /* D:/wnmp/conf/secrets.ini */
-            $cfg = is_file($secretFile) ? parse_ini_file($secretFile, true, INI_SCANNER_RAW) : [];
+            $cfg = is_file($secretFile) ? (parse_ini_file($secretFile, true, INI_SCANNER_RAW) ?: []) : [];
+            $localFile = dirname(__DIR__) . '/config/runtime.ini';
+            if (is_file($localFile)) {
+                $local = parse_ini_file($localFile, true, INI_SCANNER_RAW) ?: [];
+                foreach ($local as $section => $kv) {
+                    $cfg[$section] = array_merge($cfg[$section] ?? [], $kv);
+                }
+            }
             $driver = ($cfg['database']['ZS_DB_DRIVER'] ?? 'pgsql') === 'sqlite' ? 'sqlite' : 'pgsql';
 
             if (!class_exists('PdoCompat', false)) {
@@ -75,7 +83,7 @@ class Database
             } else {
                 /* 回滚：原 SQLite 动态取名逻辑 */
                 $engineName = basename(dirname(__DIR__));
-                $file = __DIR__ . '/../data/' . $engineName . '.db';
+                $file = $cfg['database']['ZS_SQLITE_FILE'] ?? (__DIR__ . '/../data/' . $engineName . '.db');
                 if (!is_file($file)) {
                     $bakCandidates = glob($file . '*');
                     error_log('[Database] WARNING 主库缺失，将新建空库: ' . $file
