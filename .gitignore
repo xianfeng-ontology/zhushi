@@ -39,3 +39,6 @@ __pycache__/
 *.corrupt-*
 /_t3p_*
 *_dev-*
+
+# 书写源例外（2026-12-08）：schema.sql 是 SQLite 书写源，必须入仓；其余 data/*.db 仍忽略
+!/data/schema.sql
